@@ -1,0 +1,39 @@
+{
+  "stage": "Tuan 3 - Base Rules Baseline",
+  "num_samples": 35177,
+  "accuracy": 0.7623,
+  "phishing_label_0": {
+    "precision": 0.6869,
+    "recall": 0.8025,
+    "f1_score": 0.7402
+  },
+  "safe_label_1": {
+    "precision": 0.8356,
+    "recall": 0.7329,
+    "f1_score": 0.7809
+  },
+  "macro_average": {
+    "precision": 0.7613,
+    "recall": 0.7677,
+    "f1_score": 0.7606
+  },
+  "rule_trigger_counts": {
+    "R05_LOW_TLD_PROB": 12951,
+    "R03_NO_HTTPS": 7752,
+    "R04_LONG_URL": 2923,
+    "R06_COMP_NO_HTTPS_LONG_TLD": 438,
+    "R07_COMP_SUBDOMAIN_SPECIAL": 438,
+    "R02_OBFUSCATION": 110,
+    "R01_IP_DOMAIN": 94
+  },
+  "confusion_matrix_0_1": [
+    [
+      11913,
+      2931
+    ],
+    [
+      5431,
+      14902
+    ]
+  ]
+}
