@@ -35,5 +35,11 @@
       5431,
       14902
     ]
-  ]
+  ],
+  "confusion_matrix_values": {
+    "true_0_pred_0": 11913,
+    "true_0_pred_1_fn": 2931,
+    "true_1_pred_0_fp": 5431,
+    "true_1_pred_1": 14902
+  }
 }

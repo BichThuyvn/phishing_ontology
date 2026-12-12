@@ -1,0 +1,129 @@
+{
+  "test_samples": 35177,
+  "week3_baseline_summary": {
+    "model": "Tuan 3 - Base Rules Baseline",
+    "accuracy": 0.7623,
+    "macro_f1": 0.7606,
+    "false_positives": 5431,
+    "false_negatives": 2931,
+    "confusion_matrix_values": {
+      "true_0_pred_0": 11913,
+      "true_0_pred_1_fn": 2931,
+      "true_1_pred_0_fp": 5431,
+      "true_1_pred_1": 14902
+    }
+  },
+  "week3_baseline_raw": {
+    "stage": "Tuan 3 - Base Rules Baseline",
+    "num_samples": 35177,
+    "accuracy": 0.7623,
+    "phishing_label_0": {
+      "precision": 0.6869,
+      "recall": 0.8025,
+      "f1_score": 0.7402
+    },
+    "safe_label_1": {
+      "precision": 0.8356,
+      "recall": 0.7329,
+      "f1_score": 0.7809
+    },
+    "macro_average": {
+      "precision": 0.7613,
+      "recall": 0.7677,
+      "f1_score": 0.7606
+    },
+    "rule_trigger_counts": {
+      "R05_LOW_TLD_PROB": 12951,
+      "R03_NO_HTTPS": 7752,
+      "R04_LONG_URL": 2923,
+      "R06_COMP_NO_HTTPS_LONG_TLD": 438,
+      "R07_COMP_SUBDOMAIN_SPECIAL": 438,
+      "R02_OBFUSCATION": 110,
+      "R01_IP_DOMAIN": 94
+    },
+    "confusion_matrix_0_1": [
+      [
+        11913,
+        2931
+      ],
+      [
+        5431,
+        14902
+      ]
+    ],
+    "confusion_matrix_values": {
+      "true_0_pred_0": 11913,
+      "true_0_pred_1_fn": 2931,
+      "true_1_pred_0_fp": 5431,
+      "true_1_pred_1": 14902
+    }
+  },
+  "logistic_regression": {
+    "model": "Logistic Regression",
+    "params": {
+      "C": 5.0,
+      "class_weight": null
+    },
+    "threshold": 0.3,
+    "metrics": {
+      "accuracy": 0.9999,
+      "macro_f1": 0.9999,
+      "phishing_precision": 1.0,
+      "phishing_recall": 0.9997,
+      "phishing_f1": 0.9998
+    },
+    "false_positives": 0,
+    "false_negatives": 5,
+    "confusion_matrix": [
+      [
+        14839,
+        5
+      ],
+      [
+        0,
+        20333
+      ]
+    ],
+    "confusion_matrix_values": {
+      "true_0_pred_0": 14839,
+      "true_0_pred_1_fn": 5,
+      "true_1_pred_0_fp": 0,
+      "true_1_pred_1": 20333
+    }
+  },
+  "random_forest": {
+    "model": "Random Forest",
+    "params": {
+      "n_estimators": 100,
+      "max_depth": 15,
+      "min_samples_leaf": 2,
+      "class_weight": null
+    },
+    "threshold": 0.3,
+    "metrics": {
+      "accuracy": 0.9999,
+      "macro_f1": 0.9999,
+      "phishing_precision": 1.0,
+      "phishing_recall": 0.9999,
+      "phishing_f1": 0.9999
+    },
+    "false_positives": 0,
+    "false_negatives": 2,
+    "confusion_matrix": [
+      [
+        14842,
+        2
+      ],
+      [
+        0,
+        20333
+      ]
+    ],
+    "confusion_matrix_values": {
+      "true_0_pred_0": 14842,
+      "true_0_pred_1_fn": 2,
+      "true_1_pred_0_fp": 0,
+      "true_1_pred_1": 20333
+    }
+  }
+}
