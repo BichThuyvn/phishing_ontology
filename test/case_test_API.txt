@@ -1,0 +1,67 @@
+
+=======================    ROLE     ===========================
+* khi load trang thì user@example.com là ví dụ mặc định
+
+1. admin:
+email: admin@example.com
+password: admin123
+full_name: admin123
+
+2. user2
+email: user2@example.com
+password: string
+full_name: user2
+
+*Lưu ý: đối với user, có thể tự tạo 1 role mới.
+
+========================    CASE TEST URL   =========================
+
+1. CASE TEST 1 URL - ALL 3 ROLE: GUEST, USER, ADMIN
+Nhập 1 link an toàn: https://google.com
+Nhập 1 link rủi ro: http://secure-login-verify-bank.xyz
+- Muốn test lô, phải đăng nhập vào role 'user' hoặc 'admin'
+Nhập lô:
+"https://github.com",
+"http://192.168.1",
+"http://paypal-security-update.tk",
+"https://vnexpress.net"
+"https://elearning.ntu.edu.vn/"
+"http://secure-login-update-bank.xyz/verify"
+
+2. CASE TEST BATCH URL - USER2
+"https://ntu.edu.vn",
+"http://update-account-confirm.click",
+"https://wikipedia.org",
+"http://free-gift-card-promo.ga"
+
+
+*Lưu ý: có thể đứng ở role user2 để yêu cầu xem lịch sử scan của user và ngược lại, nếu kết quả hiện lỗi thì hệ thống đã hoạt động đúng
+
+3. CASE TEST BATCH URL COUNT > 20 URL
+{
+  "batch_name": "Test gioi han 21 URL",
+  "urls": [
+    "https://google.com",
+    "https://github.com",
+    "https://ntu.edu.vn",
+    "https://vnexpress.net",
+    "https://wikipedia.org",
+    "https://stackoverflow.com",
+    "https://python.org",
+    "https://tiangolo.com",
+    "https://postgresql.org",
+    "https://microsoft.com",
+    "https://apple.com",
+    "https://amazon.com",
+    "https://netflix.com",
+    "https://youtube.com",
+    "https://facebook.com",
+    "https://linkedin.com",
+    "https://reddit.com",
+    "https://cloudflare.com",
+    "https://docker.com",
+    "https://ubuntu.com",
+    "http://login-verify-bank.xyz"
+  ]
+}
+ 
