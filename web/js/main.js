@@ -227,6 +227,10 @@ async function loadMyFeedbacks() {
       ? data
       : data.items || data.feedbacks || [];
     state.myFeedbacks = items;
+    const countEl = $("myFeedbackCountText") || $("myFeedbacksCountText");
+    if (countEl) {
+      countEl.textContent = `Tổng phản hồi: ${data.count ?? items.length}`;
+    }
     if (typeof renderMyFeedbackTable === "function") {
       renderMyFeedbackTable();
     } else if (typeof renderMyFeedbacksTable === "function") {
@@ -234,19 +238,30 @@ async function loadMyFeedbacks() {
     } else if (tbody) {
       tbody.innerHTML = items.length
         ? items
-            .map(
-              (f) => `
-            <tr>
-              <td>#${escapeText(f.id)}</td>
-              <td>#${escapeText(f.scan_id ?? "-")}</td>
-              <td>${escapeText(f.reported_label || f.label || "-")}</td>
-              <td>${escapeText(f.status || "-")}</td>
-              <td>${escapeText(f.comment || "-")}</td>
-            </tr>
-          `,
-            )
+            .map((f) => {
+              const scanCell = f.raw_url
+                ? `#${f.scan_id ?? "-"} · ${f.raw_url}`
+                : `#${f.scan_id ?? "-"}`;
+              const currentLabel =
+                f.current_verdict ?? f.verdict ?? f.current_label ?? "-";
+              const statusText = f.review_status ?? f.status ?? "-";
+              const timeText = f.created_at
+                ? String(f.created_at).replace("T", " ").slice(0, 19)
+                : "-";
+              return `
+                <tr>
+                  <td>#${escapeText(f.id)}</td>
+                  <td>${escapeText(scanCell)}</td>
+                  <td>${escapeText(f.reported_label || f.label || "-")}</td>
+                  <td>${escapeText(currentLabel)}</td>
+                  <td>${escapeText(f.comment || "-")}</td>
+                  <td>${escapeText(statusText)}</td>
+                  <td>${escapeText(timeText)}</td>
+                </tr>
+              `;
+            })
             .join("")
-        : `<tr><td colspan="5" class="muted-text">Chưa có phản hồi nào.</td></tr>`;
+        : `<tr><td colspan="7" class="muted-text">Chưa có phản hồi nào.</td></tr>`;
     }
   } catch (err) {
     const msg = formatError(err);

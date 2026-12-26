@@ -108,28 +108,71 @@ function renderDebugJson(payload) {
 
 function formatShaclSummary(raw) {
   if (raw == null) return "Đã kiểm tra qua API";
-  if (typeof raw === "string") return raw.trim() || "Đã kiểm tra qua API";
+  if (typeof raw === "string") {
+    const s = raw.trim().toLowerCase();
+    if (!s) return "Đã kiểm tra qua API";
+    if (s === "valid" || s === "conform" || s === "conforms") {
+      return "Hợp lệ (0 vi phạm ràng buộc)";
+    }
+    if (s === "invalid" || s === "non_conform" || s === "error") {
+      return s === "error"
+        ? "Lỗi kiểm tra SHACL"
+        : "Không hợp lệ (có vi phạm ràng buộc)";
+    }
+    return raw.trim();
+  }
   if (typeof raw === "boolean") {
     return raw ? "Hợp lệ (không vi phạm ràng buộc)" : "Có vi phạm ràng buộc";
   }
   if (typeof raw === "object") {
-    const violations = Array.isArray(raw.violations)
-      ? raw.violations.length
-      : null;
-    if (typeof raw.valid === "boolean") {
-      if (raw.valid) return "Hợp lệ (không vi phạm ràng buộc)";
-      return violations != null
-        ? `Không hợp lệ (${violations} vi phạm ràng buộc)`
+    const violationsCount =
+      typeof raw.violations_count === "number"
+        ? raw.violations_count
+        : Array.isArray(raw.violations)
+          ? raw.violations.length
+          : null;
+
+    const statusLower = String(raw.status || "")
+      .trim()
+      .toLowerCase();
+    if (statusLower === "error") {
+      return raw.error
+        ? `Lỗi kiểm tra SHACL (${raw.error})`
+        : "Lỗi kiểm tra SHACL";
+    }
+
+    const conforms =
+      typeof raw.conforms === "boolean"
+        ? raw.conforms
+        : typeof raw.valid === "boolean"
+          ? raw.valid
+          : statusLower === "valid"
+            ? true
+            : statusLower === "invalid"
+              ? false
+              : null;
+
+    if (conforms === true) {
+      return violationsCount != null
+        ? `Hợp lệ (${violationsCount} vi phạm ràng buộc)`
+        : "Hợp lệ (không vi phạm ràng buộc)";
+    }
+    if (conforms === false) {
+      return violationsCount != null
+        ? `Không hợp lệ (${violationsCount} vi phạm ràng buộc)`
         : "Không hợp lệ (có vi phạm ràng buộc)";
     }
-    if (raw.status || raw.message || raw.summary) {
-      const base = String(raw.status || raw.message || raw.summary);
-      return violations != null ? `${base} (${violations} vi phạm)` : base;
+
+    if (raw.message || raw.summary) {
+      const base = String(raw.message || raw.summary);
+      return violationsCount != null
+        ? `${base} (${violationsCount} vi phạm)`
+        : base;
     }
-    if (violations != null) {
-      return violations === 0
+    if (violationsCount != null) {
+      return violationsCount === 0
         ? "Hợp lệ (0 vi phạm ràng buộc)"
-        : `${violations} vi phạm ràng buộc`;
+        : `${violationsCount} vi phạm ràng buộc`;
     }
     return "Đã kiểm tra (dữ liệu cấu trúc)";
   }
@@ -305,50 +348,56 @@ function renderResult(payload) {
   }
 
   const badge = $("verdictBadge");
-  badge.className = `badge ${cls}`;
-  badge.textContent = text;
+  if (badge) {
+    badge.className = `badge ${cls}`;
+    badge.textContent = text;
+  }
 
   const prob = Number(scan.risk_prob ?? payload.rf_prob ?? NaN);
   const threshold = Number(scan.threshold_used ?? 0.45);
   const lrProb = exp.lr_baseline ?? exp.lr_prob ?? null;
   const chips = [];
-  if (!Number.isNaN(prob))
+  if (!Number.isNaN(prob)) {
     chips.push(
       `<span class="metric-chip">RF p_phish: ${prob.toFixed(4)} (th=${threshold.toFixed(2)})</span>`,
     );
-  if (scan.risk_level)
+  }
+  if (scan.risk_level) {
     chips.push(
       `<span class="metric-chip">Mức rủi ro: ${escapeText(RISK_VI[String(scan.risk_level).toLowerCase()] || scan.risk_level)}</span>`,
     );
-  if (lrProb !== null && lrProb !== undefined)
+  }
+  if (lrProb !== null && lrProb !== undefined) {
     chips.push(
       `<span class="metric-chip">LR baseline: ${Number(lrProb).toFixed(4)}</span>`,
     );
-  $("metricsRow").innerHTML = chips.join("");
+  }
+  const metricsRow = $("metricsRow");
+  if (metricsRow) metricsRow.innerHTML = chips.join("");
 
   renderExplanationDetails(scan, exp, payload);
   renderDebugJson(payload);
-  $("resultCard").classList.remove("hidden");
+  $("resultCard")?.classList.remove("hidden");
 }
 
 // Ví dụ bổ sung cuối renderExplanationDetails() trong web/js/ui.js
-const slot = $("debugJsonSlot");
-if (slot && !RELEASE_DEBUG_JSON) {
-  const rfProb = Number(scan.risk_prob ?? payload.rf_prob);
-  const lrProb = Number(exp.lr_baseline ?? exp.lr_prob);
-  const diffText =
-    !Number.isNaN(rfProb) && !Number.isNaN(lrProb)
-      ? `Chênh lệch RF - LR: ${rfProb - lrProb >= 0 ? "+" : ""}${(rfProb - lrProb).toFixed(4)}`
-      : "Không có đối chiếu LR";
+// const slot = $("debugJsonSlot");
+// if (slot && !RELEASE_DEBUG_JSON) {
+//   const rfProb = Number(scan.risk_prob ?? payload.rf_prob);
+//   const lrProb = Number(exp.lr_baseline ?? exp.lr_prob);
+//   const diffText =
+//     !Number.isNaN(rfProb) && !Number.isNaN(lrProb)
+//       ? `Chênh lệch RF - LR: ${rfProb - lrProb >= 0 ? "+" : ""}${(rfProb - lrProb).toFixed(4)}`
+//       : "Không có đối chiếu LR";
 
-  slot.innerHTML = `
-    <details class="explain-details">
-      <summary>Chi tiết đối chiếu mô hình &amp; Ontology (${evidence.length}/8 dấu hiệu)</summary>
-      <div class="explain-grid">
-        <div><strong>Nguồn phán quyết:</strong> ${escapeText(source)}</div>
-        <div><strong>${escapeText(diffText)}</strong></div>
-        <div><strong>Ngưỡng RF:</strong> ${escapeText(Number(scan.threshold_used ?? 0.45).toFixed(2))}</div>
-      </div>
-    </details>
-  `;
-}
+//   slot.innerHTML = `
+//     <details class="explain-details">
+//       <summary>Chi tiết đối chiếu mô hình &amp; Ontology (${evidence.length}/8 dấu hiệu)</summary>
+//       <div class="explain-grid">
+//         <div><strong>Nguồn phán quyết:</strong> ${escapeText(source)}</div>
+//         <div><strong>${escapeText(diffText)}</strong></div>
+//         <div><strong>Ngưỡng RF:</strong> ${escapeText(Number(scan.threshold_used ?? 0.45).toFixed(2))}</div>
+//       </div>
+//     </details>
+//   `;
+// }
