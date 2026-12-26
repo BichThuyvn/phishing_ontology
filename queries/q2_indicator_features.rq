@@ -1,0 +1,12 @@
+PREFIX phish: <http://datn/phishing-ontology#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+
+# Dấu hiệu được xác định từ đặc trưng nào?
+SELECT DISTINCT ?indicator ?feature ?featureName ?featureValue
+WHERE {
+  ?url phish:exhibitsIndicator ?indicator ;
+       phish:hasFeature ?feature .
+  OPTIONAL { ?feature phish:featureName ?featureName . }
+  OPTIONAL { ?feature phish:featureValue ?featureValue . }
+ 
+}

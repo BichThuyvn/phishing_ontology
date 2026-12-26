@@ -1,0 +1,22 @@
+@prefix phish: <http://datn/phishing-ontology#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+
+phish:Model_Bad a phish:ModelVersion .
+
+phish:Ind_Bad a phish:RiskIndicator ;
+    rdfs:label "Dấu hiệu điểm vượt ngưỡng" ;
+    phish:severityScore 15 .
+
+phish:Assess_Bad a phish:RiskAssessment ;
+    phish:assessedAt "2026-12-23T11:00:00+07:00"^^xsd:dateTime ;
+    phish:producedBy phish:Model_Bad ;
+    phish:verdictLabel "unknown_label" ;
+    phish:mlPhishingProb "1.45"^^xsd:float ;
+    phish:riskLevelLabel "Extreme" ;
+    phish:supportedBy phish:Ind_Bad .
+
+phish:URL_Bad a phish:URL ;
+    phish:urlString "http://bad-example.test/login" ;
+    phish:exhibitsIndicator phish:Ind_Bad ;
+    phish:hasAssessment phish:Assess_Bad .

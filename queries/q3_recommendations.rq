@@ -1,0 +1,16 @@
+PREFIX phish: <http://datn/phishing-ontology#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+
+# 3. Khuyến nghị nào tương ứng với từng dấu hiệu?
+SELECT ?urlStr ?assessment ?verdict ?indicator ?recommendation ?recText
+WHERE {
+  ?url a phish:URL ;
+       phish:urlString ?urlStr ;
+       phish:hasAssessment ?assessment .
+  OPTIONAL { ?assessment phish:verdictLabel ?verdict . }
+  OPTIONAL { ?assessment phish:supportedBy ?indicator . }
+  OPTIONAL {
+    ?assessment phish:hasRecommendation ?recommendation .
+    OPTIONAL { ?recommendation rdfs:label ?recText . }
+  }
+}

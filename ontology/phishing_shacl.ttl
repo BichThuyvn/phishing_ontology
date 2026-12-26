@@ -1,0 +1,159 @@
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix phish: <http://datn/phishing-ontology#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+
+# 1. Ràng buộc RiskAssessment
+phish:RiskAssessmentShape
+    a sh:NodeShape ;
+    sh:targetClass phish:RiskAssessment ;
+
+    sh:property [
+        sh:path phish:assessedAt ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "RiskAssessment bắt buộc có đúng 1 giá trị phish:assessedAt (xsd:dateTime)."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path phish:producedBy ;
+        sh:class phish:ModelVersion ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "RiskAssessment bắt buộc liên kết tới đúng 1 phish:ModelVersion qua phish:producedBy."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path phish:verdictLabel ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "phishing" "safe" "suspicious" ) ;
+        sh:message "RiskAssessment bắt buộc có phish:verdictLabel thuộc {'phishing', 'safe', 'suspicious'}."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path phish:mlPhishingProb ;
+        sh:datatype xsd:float ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minInclusive 0.0 ;
+        sh:maxInclusive 1.0 ;
+        sh:message "phish:mlPhishingProb bắt buộc nằm trong khoảng [0.0, 1.0]."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path phish:riskLevelLabel ;
+        sh:datatype xsd:string ;
+        sh:in ( "Low" "Medium" "High" "Critical" ) ;
+        sh:message "phish:riskLevelLabel phải thuộc {'Low', 'Medium', 'High', 'Critical'}."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path [ sh:inversePath phish:hasAssessment ] ;
+        sh:class phish:URL ;
+        sh:minCount 1 ;
+        sh:message "Mỗi RiskAssessment bắt buộc được liên kết ngược từ ít nhất 1 phish:URL qua phish:hasAssessment."@vi ;
+    ] .
+
+# 2. Ràng buộc URL + đồng bộ indicator với RiskAssessment
+phish:URLShape
+    a sh:NodeShape ;
+    sh:targetClass phish:URL ;
+
+    sh:property [
+        sh:path phish:urlString ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Mỗi phish:URL bắt buộc có đúng 1 chuỗi phish:urlString."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path phish:hasAssessment ;
+        sh:class phish:RiskAssessment ;
+        sh:minCount 1 ;
+        sh:message "Mỗi phish:URL phải có ít nhất 1 phish:RiskAssessment qua phish:hasAssessment."@vi ;
+    ] ;
+
+    # Kiểm tra tính nhất quán: mọi indicator gắn ở URL phải xuất hiện trong supportedBy của assessment
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "URL có phish:exhibitsIndicator nhưng thiếu phish:supportedBy tương ứng trên RiskAssessment."@vi ;
+        sh:select """
+            PREFIX phish: <http://datn/phishing-ontology#>
+            SELECT $this ?ind
+            WHERE {
+                $this phish:exhibitsIndicator ?ind .
+                FILTER NOT EXISTS {
+                    $this phish:hasAssessment ?assess .
+                    ?assess phish:supportedBy ?ind .
+                }
+            }
+        """ ;
+    ] .
+
+# 3. Ràng buộc RiskIndicator
+phish:RiskIndicatorShape
+    a sh:NodeShape ;
+    sh:targetClass phish:RiskIndicator ;
+
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "RiskIndicator bắt buộc có ít nhất 1 rdfs:label."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path phish:severityScore ;
+        sh:datatype xsd:integer ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minInclusive 1 ;
+        sh:maxInclusive 10 ;
+        sh:message "phish:severityScore phải là số nguyên trong khoảng [1, 10]."@vi ;
+    ] .
+
+# 4. Ràng buộc URLFeature
+phish:URLFeatureShape
+    a sh:NodeShape ;
+    sh:targetClass phish:URLFeature ;
+
+    sh:property [
+        sh:path phish:featureName ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "URLFeature bắt buộc có đúng 1 phish:featureName."@vi ;
+    ] ;
+
+    sh:property [
+        sh:path phish:featureValue ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "URLFeature bắt buộc có đúng 1 phish:featureValue."@vi ;
+    ] .
+
+# 5. Ràng buộc Recommendation
+phish:RecommendationShape
+    a sh:NodeShape ;
+    sh:targetClass phish:Recommendation ;
+
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:message "Recommendation bắt buộc có ít nhất 1 rdfs:label."@vi ;
+    ] .
+
+# 6. Ràng buộc ModelVersion
+phish:ModelVersionShape
+    a sh:NodeShape ;
+    sh:targetClass phish:ModelVersion ;
+
+    sh:property [
+        sh:path [ sh:inversePath phish:producedBy ] ;
+        sh:class phish:RiskAssessment ;
+        sh:minCount 1 ;
+        sh:message "ModelVersion phải tạo ra ít nhất 1 phish:RiskAssessment qua phish:producedBy."@vi ;
+    ] .

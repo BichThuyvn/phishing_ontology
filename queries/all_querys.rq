@@ -1,0 +1,60 @@
+PREFIX phish: <http://datn/phishing-ontology#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+
+# 1. URL đang có những dấu hiệu rủi ro nào?
+SELECT ?urlStr ?indicator ?indicatorLabel ?severity
+WHERE {
+  ?url a phish:URL ;
+       phish:urlString ?urlStr ;
+       phish:exhibitsIndicator ?indicator .
+  OPTIONAL { ?indicator rdfs:label ?indicatorLabel . }
+  OPTIONAL { ?indicator phish:severityScore ?severity . }
+}
+ORDER BY ?urlStr DESC(?severity)
+
+# 2. Dấu hiệu được xác định từ đặc trưng nào?
+SELECT DISTINCT ?indicator ?feature ?featureName ?featureValue
+WHERE {
+  ?url phish:exhibitsIndicator ?indicator ;
+       phish:hasFeature ?feature .
+  OPTIONAL { ?feature phish:featureName ?featureName . }
+  OPTIONAL { ?feature phish:featureValue ?featureValue . }
+ 
+}
+
+# 3. Khuyến nghị nào tương ứng với từng dấu hiệu?
+SELECT ?urlStr ?assessment ?verdict ?indicator ?recommendation ?recText
+WHERE {
+  ?url a phish:URL ;
+       phish:urlString ?urlStr ;
+       phish:hasAssessment ?assessment .
+  OPTIONAL { ?assessment phish:verdictLabel ?verdict . }
+  OPTIONAL { ?assessment phish:supportedBy ?indicator . }
+  OPTIONAL {
+    ?assessment phish:hasRecommendation ?recommendation .
+    OPTIONAL { ?recommendation rdfs:label ?recText . }
+  }
+}
+
+# 4. Kết quả đánh giá được tạo bởi mô hình nào, vào thời điểm nào?
+SELECT ?urlStr ?assessment ?verdict ?prob ?model ?assessedAt
+WHERE {
+  ?url a phish:URL ;
+       phish:urlString ?urlStr ;
+       phish:hasAssessment ?assessment .
+  ?assessment phish:producedBy ?model ;
+              phish:assessedAt ?assessedAt .
+  OPTIONAL { ?assessment phish:verdictLabel ?verdict . }
+  OPTIONAL { ?assessment phish:mlPhishingProb ?prob . }
+}
+ORDER BY DESC(?assessedAt)
+
+# 5. Những dấu hiệu nào xuất hiện nhiều nhất trong lịch sử cảnh báo?
+SELECT ?indicator ?indicatorLabel (COUNT(?assessment) AS ?totalOccurrences)
+WHERE {
+  ?assessment a phish:RiskAssessment ;
+              phish:supportedBy ?indicator .
+  OPTIONAL { ?indicator rdfs:label ?indicatorLabel . }
+}
+GROUP BY ?indicator ?indicatorLabel
+ORDER BY DESC(?totalOccurrences)

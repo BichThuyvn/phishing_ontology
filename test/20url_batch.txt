@@ -1,0 +1,21 @@
+SAFE, https://www.dantri.com.vn
+SAFE, https://dantri.com.vn
+SAFE, https://ntu.edu.vn
+SAFE, https://www.google.com
+SAFE, https://www.vnexpress.net
+SAFE, https://www.microsoft.com/vi-vn
+SAFE, https://en.m.wikipedia.org/wiki/Main_Page
+SAFE, https://github.com/trending
+SAFE, https://www.khanacademy.org/computing/computer-science
+SAFE, https://commons.wikimedia.org/wiki/Commons:Featured_pictures
+SAFE, https://docs.python.org/3/
+SAFE, https://www.w3.org/TR/WCAG22/
+PHISHING, https://www.apple-support-check.com/
+PHISHING, https://www.signin-icloud-verify.com/
+PHISHING, https://www.office365-portal-help.com/home
+PHISHING, https://secure-update-account-12345.xyz/auth/signin
+PHISHING, http://192.168.1.50/login/verify-account
+PHISHING, https://login-vietcombank-security.tk/signin
+PHISHING, http://paypal-account-update.cf/webscr?cmd=_login
+PHISHING, http://linkedin-session-confirm.cam/login
+

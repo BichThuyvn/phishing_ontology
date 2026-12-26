@@ -1,7 +1,13 @@
+import sys
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
 import os
 import re
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Callable, List, Optional, Literal
 from urllib.parse import urlparse
 
@@ -9,11 +15,14 @@ import bcrypt
 import jwt
 import psycopg
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status, Request, APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, EmailStr, Field, field_validator
+from contextlib import asynccontextmanager
+from services.detector import OntologyExplainer, PhishingDetector, map_risk_level_to_db
+from services.kg_service import KnowledgeGraphService
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
 
@@ -23,8 +32,29 @@ JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_HOURS = int(os.getenv("ACCESS_TOKEN_EXPIRE_HOURS", "24"))
 MAX_BATCH_URLS = 20
 
-app = FastAPI(title="Phishing URL Detector - Auth, RBAC & Scan APIs (Step 3)")
+from collections import Counter
+import json
 
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+# 2. lifespan
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.detector = PhishingDetector(
+        threshold=None,          # Đọc từ bundle (fallback 0.45)
+        model_version=None,      # Đọc model_name từ bundle
+        rf_weight=1.0,
+        phishing_class_index=0,  # 0 là Phishing
+    )
+    app.state.explainer = OntologyExplainer()
+    app.state.kg_service = KnowledgeGraphService()
+    yield
+
+
+app = FastAPI(
+    title="Phishing URL Detector - Hybrid ML & Ontology API",
+    lifespan=lifespan,
+)
 
 # --- Schemas Auth ---
 class RegisterRequest(BaseModel):
@@ -171,8 +201,8 @@ def require_roles(*allowed_roles: str) -> Callable:
 
 
 # --- URL normalization & scoring helper (Bước 3) ---
-SUSPICIOUS_KEYWORDS = ("login", "verify", "update", "secure", "account", "bank", "confirm")
-SUSPICIOUS_TLDS = (".tk", ".ml", ".ga", ".cf", ".gq", ".xyz", ".top", ".click")
+# SUSPICIOUS_KEYWORDS = ("login", "verify", "update", "secure", "account", "bank", "confirm")
+# SUSPICIOUS_TLDS = (".tk", ".ml", ".ga", ".cf", ".gq", ".xyz", ".top", ".click")
 
 
 def normalize_and_validate_url(raw_url: str) -> tuple[str, str]:
@@ -199,7 +229,7 @@ def normalize_and_validate_url(raw_url: str) -> tuple[str, str]:
             detail=f"URL không có tên miền hợp lệ: {raw_url}",
         )
 
-    path = parsed.path or "/"
+    path = parsed.path
     normalized = f"{parsed.scheme.lower()}://{host}{path}"
     if parsed.query:
         normalized = f"{normalized}?{parsed.query}"
@@ -207,59 +237,125 @@ def normalize_and_validate_url(raw_url: str) -> tuple[str, str]:
     return normalized, host
 
 
-def analyze_url_risk(raw_url: str, normalized_url: str, domain: str) -> dict:
-    score = 0.12
-    reasons: List[str] = []
 
-    if len(normalized_url) > 75:
-        score += 0.20
-        reasons.append("URL dài bất thường (> 75 ký tự)")
+def _apply_ontology_verdict_override(
+    raw_url: str,
+    domain: str,
+    verdict: str,
+    risk_level: str,
+    rf_prob: float | None,
+    explanation_json: dict,
+) -> tuple[str, str]:
+    domain_clean = (domain or "").strip().lower()
+    raw_lower = (raw_url or "").strip().lower()
+    prob = float(rf_prob) if rf_prob is not None else 0.0
 
-    if domain.count("-") >= 2 or domain.count(".") >= 3:
-        score += 0.22
-        reasons.append("Tên miền có nhiều dấu gạch ngang hoặc nhiều cấp subdomain")
+    # Lấy danh sách chỉ báo từ explanation_json nếu có
+    raw_indicators = (
+        explanation_json.get("triggered_indicators")
+        or explanation_json.get("indicators")
+        or []
+    )
+    # ind_names = {
+    #     (item.get("name") if isinstance(item, dict) else str(item))
+    #     for item in raw_indicators
+    # }
+    evidence_items = explanation_json.get("evidence") or []
+    ind_names = {
+        item.get("indicator")
+        for item in evidence_items
+        if isinstance(item, dict) and item.get("indicator")
+}
 
-    if any(domain.endswith(tld) for tld in SUSPICIOUS_TLDS):
-        score += 0.30
-        reasons.append("Tên miền thuộc nhóm TLD thường bị lạm dụng trong lừa đảo")
+    has_ip = "DirectIPUsageIndicator" in ind_names
+    has_obf = "ObfuscationIndicator" in ind_names
+    has_at = "@" in raw_lower
 
-    lower_target = normalized_url.lower()
-    matched_kw = [kw for kw in SUSPICIOUS_KEYWORDS if kw in lower_target]
-    if matched_kw:
-        score += min(0.35, 0.15 * len(matched_kw))
-        reasons.append(f"Chứa từ khóa nhạy cảm: {', '.join(matched_kw)}")
+    is_trusted_gov_edu = (
+        (domain_clean.endswith(".edu.vn") or domain_clean.endswith(".gov.vn"))
+        and not has_ip
+        and not has_at
+    )
 
-    if re.match(r"^\d{1,3}(\.\d{1,3}){3}$", domain):
-        score += 0.40
-        reasons.append("Sử dụng địa chỉ IP trực tiếp thay vì tên miền")
+    if has_ip:
+        return "phishing", ("Critical" if prob >= 0.7 else "High")
 
-    risk_prob = round(min(0.99, max(0.01, score)), 4)
-    threshold_used = 0.50
-    verdict = "phishing" if risk_prob >= threshold_used else "safe"
+    if has_obf and prob >= 0.35:
+        next_level = "Critical" if (prob >= 0.7 or str(risk_level).lower() == "critical") else "High"
+        return "phishing", next_level
 
-    if risk_prob >= 0.75:
-        risk_level = "high"
-    elif risk_prob >= 0.50:
-        risk_level = "medium"
-    else:
-        risk_level = "low"
+    if is_trusted_gov_edu and prob < 0.3 and not has_obf:
+        return "safe", "Low"
 
-    if not reasons:
-        reasons.append("Không phát hiện dấu hiệu bất thường rõ rệt từ bộ luật cơ sở")
+    return verdict, risk_level
 
-    explanation_json = {
-        "decision_source": "base_rules",
-        "risk_level": risk_level,
-        "reasons": reasons,
-        "raw_url": raw_url,
-    }
+
+
+# 3. analyze_url_risk
+def analyze_url_risk(
+    raw_url: str,
+    normalized_url: str,
+    domain: str,
+    detector: PhishingDetector,
+    explainer: OntologyExplainer,
+    kg_service: KnowledgeGraphService | None = None,
+) -> dict:
+    detection = detector.predict(normalized_url)
+    base_explanation = explainer.explain(detection)
+    base_explanation["raw_url"] = raw_url
+
+    verdict, risk_level_detail = _apply_ontology_verdict_override(
+        raw_url=raw_url,
+        domain=domain,
+        verdict=detection.verdict,
+        risk_level=detection.risk_level_detail,
+        rf_prob=detection.rf_prob,
+        explanation_json=base_explanation,
+    )
+    base_explanation["risk_level_detail"] = risk_level_detail
+    explanation_json = base_explanation
+
+    if kg_service is not None:
+        try:
+            abox = kg_service.build_scan_abox(
+                raw_url=raw_url,
+                domain=domain,
+                verdict=verdict,
+                risk_level_detail=risk_level_detail,
+                ml_prob=detection.ml_prob,
+                model_version=detection.model_version,
+                indicators=detection.triggered_indicators,
+                recommendation_id=base_explanation.get("recommendation_id", "Rec_SafeNote"),
+                recommendation_text=base_explanation.get("recommendation", ""),
+                features=detection.features,
+            )
+            shacl_status = kg_service.validate_abox(abox)
+            kg_explanation = kg_service.build_explanation_from_sparql(
+                abox_graph=abox,
+                raw_url=raw_url,
+                model_version=detection.model_version,
+                risk_level_detail=risk_level_detail,
+                rf_prob=detection.rf_prob,
+                lr_prob=detection.lr_prob,
+                fallback_explanation=base_explanation,
+            )
+            kg_explanation["shacl_status"] = shacl_status
+            explanation_json = kg_explanation
+        except Exception as exc:
+            explanation_json["shacl_status"] = {
+                "conforms": None,
+                "status": "error",
+                "violations_count": 0,
+                "violations": [],
+                "error": str(exc),
+            }
 
     return {
-        "model_used": "heuristic_v1",
-        "risk_prob": risk_prob,
-        "threshold_used": threshold_used,
+        "model_used": detection.model_version,
+        "risk_prob": round(detection.ml_prob, 4),
+        "threshold_used": detection.threshold,
         "verdict": verdict,
-        "risk_level": risk_level,
+        "risk_level": map_risk_level_to_db(risk_level_detail),
         "explanation_json": explanation_json,
     }
 
@@ -330,7 +426,6 @@ def register(data: RegisterRequest, conn: psycopg.Connection = Depends(get_db)):
 
 
 @app.post("/auth/login", response_model=TokenResponse)
-
 def login(data: LoginRequest, conn: psycopg.Connection = Depends(get_db)):
     with conn.cursor() as cur:
         cur.execute(
@@ -390,16 +485,24 @@ def admin_dashboard(current_user: dict = Depends(require_roles("admin"))):
     return {"message": "Chào mừng quản trị viên", "admin_id": current_user["id"]}
 
 
-# --- Endpoints Scan (Bước 3) ---
+
 @app.post("/scans/single", status_code=status.HTTP_201_CREATED)
 def scan_single_url(
     payload: SingleScanRequest,
+    request: Request,
     current_user: Optional[dict] = Depends(get_current_user_optional),
     conn: psycopg.Connection = Depends(get_db),
 ):
     raw_url = payload.url.strip()
     normalized_url, domain = normalize_and_validate_url(raw_url)
-    analysis = analyze_url_risk(raw_url, normalized_url, domain)
+    analysis = analyze_url_risk(
+        raw_url,
+        normalized_url,
+        domain,
+        request.app.state.detector,
+        request.app.state.explainer,
+        request.app.state.kg_service,
+    )
     user_id = current_user["id"] if current_user else None
 
     try:
@@ -431,6 +534,7 @@ def scan_single_url(
 @app.post("/scans/batch", status_code=status.HTTP_201_CREATED)
 def scan_batch_urls(
     payload: BatchScanRequest,
+    request: Request,
     current_user: dict = Depends(require_roles("user", "admin")),
     conn: psycopg.Connection = Depends(get_db),
 ):
@@ -444,8 +548,16 @@ def scan_batch_urls(
     prepared_items = []
     for raw_url in urls:
         normalized_url, domain = normalize_and_validate_url(raw_url)
-        analysis = analyze_url_risk(raw_url, normalized_url, domain)
+        analysis = analyze_url_risk(
+            raw_url, 
+            normalized_url, 
+            domain, 
+            request.app.state.detector,
+            request.app.state.explainer,
+            request.app.state.kg_service,
+        )
         prepared_items.append((raw_url, normalized_url, domain, analysis))
+
 
     phishing_count = sum(1 for _, _, _, a in prepared_items if a["verdict"] == "phishing")
     safe_count = sum(1 for _, _, _, a in prepared_items if a["verdict"] == "safe")
@@ -803,3 +915,216 @@ def list_all_scans(
         rows = cur.fetchall()
 
     return {"count": len(rows), "scans": rows}
+
+
+class UpdateUserRoleRequest(BaseModel):
+    role: Literal["user", "admin"]
+
+
+@app.get("/admin/users")
+def list_users(
+    current_user: dict = Depends(require_roles("admin")),
+    conn: psycopg.Connection = Depends(get_db),
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, email, full_name, role, is_active, created_at
+            FROM users
+            ORDER BY id ASC
+            """
+        )
+        users = cur.fetchall()
+    return {"count": len(users), "users": users}
+
+
+@app.patch("/admin/users/{user_id}/role")
+def update_user_role(
+    user_id: int,
+    payload: UpdateUserRoleRequest,
+    current_user: dict = Depends(require_roles("admin")),
+    conn: psycopg.Connection = Depends(get_db),
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE users
+            SET role = %s
+            WHERE id = %s
+            RETURNING id, email, full_name, role, is_active
+            """,
+            (payload.role, user_id),
+        )
+        user = cur.fetchone()
+    if not user:
+        raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    conn.commit()
+    return user
+
+
+@app.post("/admin/users/{user_id}/lock")
+def lock_user(
+    user_id: int,
+    current_user: dict = Depends(require_roles("admin")),
+    conn: psycopg.Connection = Depends(get_db),
+):
+    if current_user["id"] == user_id:
+        raise HTTPException(status_code=400, detail="Không thể tự khóa tài khoản đang đăng nhập")
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE users
+            SET is_active = FALSE
+            WHERE id = %s
+            RETURNING id, is_active
+            """,
+            (user_id,),
+        )
+        user = cur.fetchone()
+    if not user:
+        raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    conn.commit()
+    return user
+
+
+@app.post("/admin/users/{user_id}/unlock")
+def unlock_user(
+    user_id: int,
+    current_user: dict = Depends(require_roles("admin")),
+    conn: psycopg.Connection = Depends(get_db),
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE users
+            SET is_active = TRUE
+            WHERE id = %s
+            RETURNING id, is_active
+            """,
+            (user_id,),
+        )
+        user = cur.fetchone()
+    if not user:
+        raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    conn.commit()
+    return user
+
+
+@app.delete("/admin/users/{user_id}")
+def delete_user(
+    user_id: int,
+    current_user: dict = Depends(require_roles("admin")),
+    conn: psycopg.Connection = Depends(get_db),
+):
+    if current_user["id"] == user_id:
+        raise HTTPException(status_code=400, detail="Không thể tự xóa tài khoản đang đăng nhập")
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            DELETE FROM users
+            WHERE id = %s
+            RETURNING id
+            """,
+            (user_id,),
+        )
+        deleted = cur.fetchone()
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    conn.commit()
+    return {"deleted": True, "id": user_id}
+
+
+@router.get("/stats")
+def get_admin_stats(
+    limit: int = 20,
+    current_user: dict = Depends(require_roles("admin")),
+    conn: psycopg.Connection = Depends(get_db),
+):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT verdict, explanation_json
+            FROM url_scans
+            """
+        )
+        rows = cur.fetchall()
+
+    total = len(rows)
+    phishing = 0
+    safe = 0
+    indicator_counts = Counter()
+
+    for row in rows:
+        v = str(row.get("verdict") or "").lower()
+        if "phish" in v or v == "0":
+            phishing += 1
+        elif "safe" in v or v == "1":
+            safe += 1
+
+        exp_raw = row.get("explanation_json")
+        if not exp_raw:
+            continue
+
+        if isinstance(exp_raw, str):
+            try:
+                exp = json.loads(exp_raw)
+            except ValueError:
+                continue
+        elif isinstance(exp_raw, dict):
+            exp = exp_raw
+        else:
+            continue
+
+        for key in ("evidence", "triggered_indicators", "indicators", "risk_indicators"):
+            items = exp.get(key)
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if isinstance(item, str):
+                    name = item.strip()
+                elif isinstance(item, dict):
+                    name = str(
+                        item.get("indicator")
+                        or item.get("name")
+                        or item.get("label")
+                        or item.get("code")
+                        or ""
+                    ).strip()
+                else:
+                    name = ""
+                if name:
+                    indicator_counts[name] += 1
+
+    safe_limit = max(1, min(int(limit or 20), 100))
+    top_indicators = [
+        {"name": name, "count": count}
+        for name, count in indicator_counts.most_common(safe_limit)
+    ]
+
+    return {
+        "total": total,
+        "phishing": phishing,
+        "safe": safe,
+        "top_indicators": top_indicators,
+        "source": "url_scans.explanation_json",
+    }
+
+# Endpoint kiểm tra KG trên API
+@app.get("/kg/status")
+def kg_status(request: Request):
+    kg: KnowledgeGraphService = request.app.state.kg_service
+    return {
+        "loaded": kg.loaded,
+        "tbox_triples": len(kg.tbox_graph),
+        "shacl_triples": len(kg.shacl_graph),
+        "queries": sorted(kg.queries.keys()),
+    }
+
+
+app.include_router(router)
+# app
+from fastapi.staticfiles import StaticFiles
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+if WEB_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")

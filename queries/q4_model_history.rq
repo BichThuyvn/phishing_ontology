@@ -1,0 +1,15 @@
+PREFIX phish: <http://datn/phishing-ontology#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+
+# 4. Kết quả đánh giá được tạo bởi mô hình nào, vào thời điểm nào?
+SELECT ?urlStr ?assessment ?verdict ?prob ?model ?assessedAt
+WHERE {
+  ?url a phish:URL ;
+       phish:urlString ?urlStr ;
+       phish:hasAssessment ?assessment .
+  ?assessment phish:producedBy ?model ;
+              phish:assessedAt ?assessedAt .
+  OPTIONAL { ?assessment phish:verdictLabel ?verdict . }
+  OPTIONAL { ?assessment phish:mlPhishingProb ?prob . }
+}
+ORDER BY DESC(?assessedAt)

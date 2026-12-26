@@ -4,126 +4,162 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 phish:AbnormalLengthIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_AbnormalLengthIndicator ;
+    rdfs:label "Độ dài URL bất thường"@vi ;
+    phish:explanationText "Độ dài URL vượt ngưỡng tham chiếu, thường dùng để che giấu phần tên miền."@vi ;
     phish:severityScore 5 .
 
-phish:CriticalRisk a phish:RiskLevel ;
-    rdfs:label "Rủi ro nghiêm trọng - Xác suất lừa đảo rất cao, tuyệt đối không truy cập"@vi .
-
 phish:DirectIPUsageIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_DirectIPUsageIndicator ;
+    rdfs:label "Sử dụng địa chỉ IP trực tiếp"@vi ;
+    phish:explanationText "URL sử dụng hostname dạng địa chỉ IP thay vì tên miền đăng ký chính thức."@vi ;
     phish:severityScore 9 .
 
 phish:HighDigitDensityIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_HighDigitDensityIndicator ;
+    rdfs:label "Mật độ chữ số cao"@vi ;
+    phish:explanationText "URL chứa nhiều chữ số, thường gặp ở liên kết sinh tự động."@vi ;
     phish:severityScore 5 .
 
-phish:HighRisk a phish:RiskLevel ;
-    rdfs:label "Rủi ro cao - Chứa nhiều đặc điểm kỹ thuật của trang lừa đảo"@vi .
-
 phish:HighSpecialCharIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_HighSpecialCharIndicator ;
+    rdfs:label "Nhiều ký tự đặc biệt"@vi ;
+    phish:explanationText "URL chứa nhiều ký tự đặc biệt bất thường hoặc tham số chuyển hướng."@vi ;
     phish:severityScore 6 .
 
 phish:InsecureProtocolIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_InsecureProtocolIndicator ;
+    rdfs:label "Giao thức HTTP không an toàn"@vi ;
+    phish:explanationText "URL sử dụng giao thức HTTP không mã hóa, dữ liệu dễ bị nghe lén."@vi ;
     phish:severityScore 6 .
 
-phish:LowRisk a phish:RiskLevel ;
-    rdfs:label "Rủi ro thấp - URL có cấu trúc an toàn"@vi .
-
 phish:LowSimilarityIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_LowSimilarityIndicator ;
+    rdfs:label "Độ tương đồng cấu trúc thấp"@vi ;
+    phish:explanationText "Chỉ số tương đồng cấu trúc thấp so với nhóm URL hợp lệ phổ biến."@vi ;
     phish:severityScore 7 .
 
-phish:MediumRisk a phish:RiskLevel ;
-    rdfs:label "Rủi ro trung bình - Xuất hiện một số dấu hiệu bất thường nhẹ"@vi .
+phish:Model_Base_v1 a phish:ModelVersion ;
+    phish:modelName "phishing-ml-v1"^^xsd:string ;
+    phish:modelThreshold "0.5"^^xsd:float .
 
 phish:ObfuscationIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_ObfuscationIndicator ;
+    rdfs:label "Mã hóa hoặc làm rối URL"@vi ;
+    phish:explanationText "URL chứa ký tự mã hóa hoặc làm rối (@, %hex) nhằm che giấu đích đến."@vi ;
     phish:severityScore 9 .
 
+phish:Rec_BlockAndVerify a phish:Recommendation ;
+    rdfs:label "Chặn và xác minh nguồn"@vi ;
+    phish:recommendationText "Không nhập thông tin đăng nhập hoặc tài chính; xác minh lại nguồn gửi qua kênh chính thức."@vi .
+
+phish:Rec_CheckDomain a phish:Recommendation ;
+    rdfs:label "Kiểm tra tên miền và chứng chỉ"@vi ;
+    phish:recommendationText "Kiểm tra kỹ tên miền gốc và chứng chỉ bảo mật trước khi tiếp tục thao tác."@vi .
+
+phish:Rec_SafeNote a phish:Recommendation ;
+    rdfs:label "Lưu ý an toàn cơ bản"@vi ;
+    phish:recommendationText "URL có cấu trúc tương đối bình thường; vẫn nên cảnh giác nếu nhận từ nguồn lạ."@vi .
+
 phish:SuspiciousTLDIndicator a phish:RiskIndicator ;
-    phish:hasExplanation phish:Exp_SuspiciousTLDIndicator ;
+    rdfs:label "TLD đáng ngờ"@vi ;
+    phish:explanationText "Đuôi tên miền (TLD) có mức độ uy tín thống kê thấp."@vi ;
     phish:severityScore 7 .
 
-phish:digitCount a owl:DatatypeProperty ;
-    rdfs:label "số lượng chữ số"@vi ;
-    rdfs:comment "Số lượng chữ số xuất hiện trong URL"@vi ;
-    rdfs:domain phish:URL ;
-    rdfs:range xsd:integer .
+phish:assessedAt a owl:DatatypeProperty ;
+    rdfs:label "thời điểm đánh giá"@vi ;
+    rdfs:comment "Thời điểm tạo kết quả đánh giá"@vi ;
+    rdfs:domain phish:RiskAssessment ;
+    rdfs:range xsd:dateTime .
 
 phish:domainName a owl:DatatypeProperty ;
     rdfs:label "tên miền"@vi ;
-    rdfs:comment "Chuỗi tên miền chính được trích xuất"@vi ;
+    rdfs:comment "Tên miền chính hoặc hostname được trích xuất"@vi ;
     rdfs:domain phish:Domain ;
     rdfs:range xsd:string .
+
+phish:exhibitsIndicator a owl:ObjectProperty ;
+    rdfs:label "thể hiện dấu hiệu"@vi ;
+    rdfs:comment "URL thể hiện dấu hiệu."@vi ;
+    rdfs:domain phish:URL ;
+    rdfs:range phish:RiskIndicator .
 
 phish:explanationText a owl:DatatypeProperty ;
     rdfs:label "nội dung giải thích"@vi ;
-    rdfs:comment "Văn bản giải thích rủi ro hiển thị cho người dùng"@vi ;
-    rdfs:domain phish:Explanation ;
+    rdfs:comment "Văn bản giải thích dấu hiệu cho người dùng"@vi ;
+    rdfs:domain phish:RiskIndicator ;
     rdfs:range xsd:string .
+
+phish:featureName a owl:DatatypeProperty ;
+    rdfs:label "tên đặc trưng"@vi ;
+    rdfs:comment "Tên đặc trưng trích xuất từ URL"@vi ;
+    rdfs:domain phish:URLFeature ;
+    rdfs:range xsd:string .
+
+phish:featureValue a owl:DatatypeProperty ;
+    rdfs:label "giá trị đặc trưng"@vi ;
+    rdfs:comment "Giá trị số của đặc trưng URL"@vi ;
+    rdfs:domain phish:URLFeature ;
+    rdfs:range xsd:float .
+
+phish:hasAssessment a owl:ObjectProperty ;
+    rdfs:label "có kết quả đánh giá"@vi ;
+    rdfs:comment "URL có kết quả đánh giá."@vi ;
+    rdfs:domain phish:URL ;
+    rdfs:range phish:RiskAssessment .
 
 phish:hasDomain a owl:ObjectProperty ;
     rdfs:label "có tên miền"@vi ;
-    rdfs:comment "Liên kết URL với tên miền gốc"@vi ;
+    rdfs:comment "URL có tên miền."@vi ;
     rdfs:domain phish:URL ;
     rdfs:range phish:Domain .
 
-phish:hasDomainLength a owl:DatatypeProperty ;
-    rdfs:label "độ dài tên miền"@vi ;
-    rdfs:comment "Độ dài chuỗi tên miền"@vi ;
-    rdfs:domain phish:Domain ;
-    rdfs:range xsd:integer .
-
-phish:hasExplanation a owl:ObjectProperty ;
-    rdfs:label "có lời giải thích"@vi ;
-    rdfs:comment "Gắn câu giải thích chi tiết cho từng dấu hiệu rủi ro"@vi ;
-    rdfs:domain phish:RiskIndicator ;
-    rdfs:range phish:Explanation .
-
-phish:hasObfuscation a owl:DatatypeProperty ;
-    rdfs:label "có làm rối ký tự"@vi ;
-    rdfs:comment "URL có sử dụng kỹ thuật mã hóa làm rối ký tự"@vi ;
+phish:hasFeature a owl:ObjectProperty ;
+    rdfs:label "có đặc trưng"@vi ;
+    rdfs:comment "URL có đặc trưng."@vi ;
     rdfs:domain phish:URL ;
-    rdfs:range xsd:boolean .
+    rdfs:range phish:URLFeature .
 
-phish:hasRiskLevel a owl:ObjectProperty ;
-    rdfs:label "có mức độ rủi ro"@vi ;
-    rdfs:comment "Gán mức độ đánh giá rủi ro cho URL"@vi ;
-    rdfs:domain phish:URL ;
-    rdfs:range phish:RiskLevel .
-
-phish:hasTLD a owl:ObjectProperty ;
-    rdfs:label "có đuôi TLD"@vi ;
-    rdfs:comment "Liên kết tên miền với phần mở rộng TLD"@vi ;
-    rdfs:domain phish:Domain ;
-    rdfs:range phish:TLD .
-
-phish:hasUrlLength a owl:DatatypeProperty ;
-    rdfs:label "độ dài URL"@vi ;
-    rdfs:comment "Tổng số ký tự của chuỗi URL"@vi ;
-    rdfs:domain phish:URL ;
-    rdfs:range xsd:integer .
+phish:hasRecommendation a owl:ObjectProperty ;
+    rdfs:label "có khuyến nghị"@vi ;
+    rdfs:comment "Kết quả liên kết với khuyến nghị."@vi ;
+    rdfs:domain phish:RiskAssessment ;
+    rdfs:range phish:Recommendation .
 
 phish:isDomainIp a owl:DatatypeProperty ;
     rdfs:label "là địa chỉ IP"@vi ;
-    rdfs:comment "Tên miền sử dụng trực tiếp địa chỉ IP"@vi ;
+    rdfs:comment "Hostname sử dụng trực tiếp địa chỉ IP"@vi ;
     rdfs:domain phish:Domain ;
-    rdfs:range xsd:boolean .
-
-phish:isHttps a owl:DatatypeProperty ;
-    rdfs:label "dùng HTTPS"@vi ;
-    rdfs:comment "URL có sử dụng giao thức mã hóa HTTPS hay không"@vi ;
-    rdfs:domain phish:URL ;
     rdfs:range xsd:boolean .
 
 phish:mlPhishingProb a owl:DatatypeProperty ;
     rdfs:label "xác suất lừa đảo ML"@vi ;
     rdfs:comment "Xác suất dự đoán lừa đảo từ mô hình Machine Learning"@vi ;
-    rdfs:domain phish:URL ;
+    rdfs:domain phish:RiskAssessment ;
     rdfs:range xsd:float .
+
+phish:modelName a owl:DatatypeProperty ;
+    rdfs:label "tên mô hình"@vi ;
+    rdfs:comment "Tên hoặc phiên bản mô hình sử dụng"@vi ;
+    rdfs:domain phish:ModelVersion ;
+    rdfs:range xsd:string .
+
+phish:modelThreshold a owl:DatatypeProperty ;
+    rdfs:label "ngưỡng quyết định"@vi ;
+    rdfs:comment "Ngưỡng xác suất phân loại của mô hình"@vi ;
+    rdfs:domain phish:ModelVersion ;
+    rdfs:range xsd:float .
+
+phish:producedBy a owl:ObjectProperty ;
+    rdfs:label "được tạo bởi mô hình"@vi ;
+    rdfs:comment "Kết quả được tạo bởi phiên bản mô hình."@vi ;
+    rdfs:domain phish:RiskAssessment ;
+    rdfs:range phish:ModelVersion .
+
+phish:recommendationText a owl:DatatypeProperty ;
+    rdfs:label "nội dung khuyến nghị"@vi ;
+    rdfs:comment "Khuyến nghị hành động dành cho người dùng"@vi ;
+    rdfs:domain phish:Recommendation ;
+    rdfs:range xsd:string .
+
+phish:riskLevelLabel a owl:DatatypeProperty ;
+    rdfs:label "mức độ rủi ro"@vi ;
+    rdfs:comment "Mức rủi ro tổng hợp (Low / Medium / High / Critical)"@vi ;
+    rdfs:domain phish:RiskAssessment ;
+    rdfs:range xsd:string .
 
 phish:severityScore a owl:DatatypeProperty ;
     rdfs:label "điểm nghiêm trọng"@vi ;
@@ -131,41 +167,17 @@ phish:severityScore a owl:DatatypeProperty ;
     rdfs:domain phish:RiskIndicator ;
     rdfs:range xsd:integer .
 
-phish:specialCharCount a owl:DatatypeProperty ;
-    rdfs:label "số ký tự đặc biệt"@vi ;
-    rdfs:comment "Số lượng ký tự đặc biệt khác trong URL"@vi ;
-    rdfs:domain phish:URL ;
-    rdfs:range xsd:integer .
-
 phish:subDomainCount a owl:DatatypeProperty ;
     rdfs:label "số tên miền phụ"@vi ;
-    rdfs:comment "Số lượng tên miền phụ (Subdomain)"@vi ;
+    rdfs:comment "Số lượng tên miền phụ (subdomain)"@vi ;
     rdfs:domain phish:Domain ;
     rdfs:range xsd:integer .
 
-phish:tldLegitimateProb a owl:DatatypeProperty ;
-    rdfs:label "xác suất TLD hợp lệ"@vi ;
-    rdfs:comment "Xác suất hợp lệ thống kê của đuôi TLD"@vi ;
-    rdfs:domain phish:TLD ;
-    rdfs:range xsd:float .
-
-phish:tldName a owl:DatatypeProperty ;
-    rdfs:label "tên đuôi TLD"@vi ;
-    rdfs:comment "Chuỗi phần mở rộng tên miền (VD: .com, .vn)"@vi ;
-    rdfs:domain phish:TLD ;
-    rdfs:range xsd:string .
-
-phish:triggersIndicator a owl:ObjectProperty ;
-    rdfs:label "kích hoạt dấu hiệu"@vi ;
-    rdfs:comment "URL kích hoạt dấu hiệu rủi ro cụ thể"@vi ;
-    rdfs:domain phish:URL ;
+phish:supportedBy a owl:ObjectProperty ;
+    rdfs:label "được hỗ trợ bởi"@vi ;
+    rdfs:comment "Kết quả được hỗ trợ bởi dấu hiệu."@vi ;
+    rdfs:domain phish:RiskAssessment ;
     rdfs:range phish:RiskIndicator .
-
-phish:urlSimilarityIndex a owl:DatatypeProperty ;
-    rdfs:label "chỉ số tương đồng URL"@vi ;
-    rdfs:comment "Chỉ số tương đồng cấu trúc với URL hợp lệ"@vi ;
-    rdfs:domain phish:URL ;
-    rdfs:range xsd:float .
 
 phish:urlString a owl:DatatypeProperty ;
     rdfs:label "chuỗi URL"@vi ;
@@ -173,51 +185,36 @@ phish:urlString a owl:DatatypeProperty ;
     rdfs:domain phish:URL ;
     rdfs:range xsd:string .
 
-phish:Exp_AbnormalLengthIndicator a phish:Explanation ;
-    phish:explanationText "Độ dài đường dẫn vượt ngưỡng an toàn (> 34 ký tự — mức trung vị của nhóm URL lừa đảo), thường dùng để che giấu tên miền thật phía sau."@vi .
+phish:verdictLabel a owl:DatatypeProperty ;
+    rdfs:label "nhãn dự đoán"@vi ;
+    rdfs:comment "Nhãn kết luận (phishing / safe / suspicious)"@vi ;
+    rdfs:domain phish:RiskAssessment ;
+    rdfs:range xsd:string .
 
-phish:Exp_DirectIPUsageIndicator a phish:Explanation ;
-    phish:explanationText "Tên miền sử dụng trực tiếp địa chỉ IP thay vì tên miền đăng ký chính thức — thủ thuật phổ biến nhằm che giấu danh tính máy chủ."@vi .
-
-phish:Exp_HighDigitDensityIndicator a phish:Explanation ;
-    phish:explanationText "Đường dẫn chứa nhiều chữ số ngẫu nhiên (> 4 chữ số), thường gặp ở các tên miền hoặc đường dẫn được sinh tự động hàng loạt."@vi .
-
-phish:Exp_HighSpecialCharIndicator a phish:Explanation ;
-    phish:explanationText "URL chứa nhiều ký tự đặc biệt bất thường (> 3 ký tự), dấu hiệu nhồi tham số chuyển hướng hoặc giả mạo cấu trúc đường dẫn."@vi .
-
-phish:Exp_InsecureProtocolIndicator a phish:Explanation ;
-    phish:explanationText "Trang web sử dụng giao thức HTTP không mã hóa (100% URL hợp lệ trong tập dữ liệu chuẩn đều dùng HTTPS), dữ liệu nhập vào dễ bị nghe lén."@vi .
-
-phish:Exp_LowSimilarityIndicator a phish:Explanation ;
-    phish:explanationText "Chỉ số tương đồng cấu trúc thấp (< 55/100), cấu trúc từ vựng khác biệt rõ rệt so với nhóm tên miền hợp lệ phổ biến."@vi .
-
-phish:Exp_ObfuscationIndicator a phish:Explanation ;
-    phish:explanationText "Đường dẫn chứa ký tự mã hóa hoặc làm rối (@, %hex) nhằm đánh lừa người dùng và qua mặt bộ lọc tự động."@vi .
-
-phish:Exp_SuspiciousTLDIndicator a phish:Explanation ;
-    phish:explanationText "Phần mở rộng tên miền (TLD) có xác suất uy tín thống kê thấp (< 0.02), thuộc nhóm đuôi miền thường bị lợi dụng tạo trang giả mạo."@vi .
-
-phish:TLD a owl:Class ;
-    rdfs:label "Đuôi tên miền (TLD)"@vi ;
-    rdfs:comment "Phần mở rộng tên miền cấp cao nhất (Top-Level Domain)"@vi .
-
-phish:RiskLevel a owl:Class ;
-    rdfs:label "Mức độ rủi ro"@vi ;
-    rdfs:comment "Mức độ rủi ro tổng hợp (Thấp, Trung bình, Cao, Nghiêm trọng)"@vi .
+phish:URLFeature a owl:Class ;
+    rdfs:label "Đặc trưng URL"@vi ;
+    rdfs:comment "Đặc trưng trích xuất từ URL"@vi .
 
 phish:Domain a owl:Class ;
     rdfs:label "Tên miền"@vi ;
-    rdfs:comment "Tên miền chính được trích xuất từ URL"@vi .
+    rdfs:comment "Tên miền hoặc hostname"@vi .
 
-phish:Explanation a owl:Class ;
-    rdfs:label "Lời giải thích"@vi ;
-    rdfs:comment "Nội dung giải thích rủi ro bằng ngôn ngữ tự nhiên cho người dùng"@vi .
+phish:ModelVersion a owl:Class ;
+    rdfs:label "Phiên bản mô hình"@vi ;
+    rdfs:comment "Phiên bản mô hình sử dụng"@vi .
 
-phish:RiskIndicator a owl:Class ;
-    rdfs:label "Dấu hiệu rủi ro"@vi ;
-    rdfs:comment "Dấu hiệu kỹ thuật cảnh báo nguy cơ lừa đảo"@vi .
+phish:Recommendation a owl:Class ;
+    rdfs:label "Khuyến nghị"@vi ;
+    rdfs:comment "Khuyến nghị dành cho người dùng"@vi .
 
 phish:URL a owl:Class ;
     rdfs:label "Địa chỉ URL"@vi ;
-    rdfs:comment "Địa chỉ đường dẫn web cần kiểm tra"@vi .
+    rdfs:comment "Địa chỉ được phân tích"@vi .
 
+phish:RiskAssessment a owl:Class ;
+    rdfs:label "Đánh giá rủi ro"@vi ;
+    rdfs:comment "Kết quả đánh giá tại một thời điểm"@vi .
+
+phish:RiskIndicator a owl:Class ;
+    rdfs:label "Dấu hiệu rủi ro"@vi ;
+    rdfs:comment "Dấu hiệu có thể liên quan đến rủi ro"@vi .

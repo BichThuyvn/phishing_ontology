@@ -1,0 +1,12 @@
+PREFIX phish: <http://datn/phishing-ontology#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+
+# 5. Những dấu hiệu nào xuất hiện nhiều nhất trong lịch sử cảnh báo?
+SELECT ?indicator ?indicatorLabel (COUNT(?assessment) AS ?totalOccurrences)
+WHERE {
+  ?assessment a phish:RiskAssessment ;
+              phish:supportedBy ?indicator .
+  OPTIONAL { ?indicator rdfs:label ?indicatorLabel . }
+}
+GROUP BY ?indicator ?indicatorLabel
+ORDER BY DESC(?totalOccurrences)

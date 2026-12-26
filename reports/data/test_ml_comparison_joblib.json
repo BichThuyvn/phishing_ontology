@@ -1,0 +1,103 @@
+{
+  "test_samples": 35177,
+  "threshold_source": "joblib",
+  "clip_scaled": true,
+  "comparison_table": [
+    {
+      "model": "LogReg_Debiased_v2_log1p",
+      "threshold": 0.45,
+      "accuracy": 0.422,
+      "macro_f1": 0.2967,
+      "phishing_precision": 0.422,
+      "phishing_recall": 0.9999,
+      "phishing_f1": 0.5935,
+      "FP": 20333,
+      "FN": 1
+    },
+    {
+      "model": "RandomForest_Debiased_v2_log1p",
+      "threshold": 0.45,
+      "accuracy": 0.4221,
+      "macro_f1": 0.297,
+      "phishing_precision": 0.422,
+      "phishing_recall": 1.0,
+      "phishing_f1": 0.5936,
+      "FP": 20329,
+      "FN": 0
+    }
+  ],
+  "logistic_regression": {
+    "model": "LogReg_Debiased_v2_log1p",
+    "params": {
+      "C": 0.5,
+      "max_iter": 1000,
+      "class_weight": "balanced",
+      "random_state": 42
+    },
+    "bundle_threshold": 0.45,
+    "threshold_used": 0.45,
+    "metrics": {
+      "accuracy": 0.422,
+      "macro_f1": 0.2967,
+      "phishing_precision": 0.422,
+      "phishing_recall": 0.9999,
+      "phishing_f1": 0.5935
+    },
+    "false_positives": 20333,
+    "false_negatives": 1,
+    "confusion_matrix": [
+      [
+        14843,
+        1
+      ],
+      [
+        20333,
+        0
+      ]
+    ],
+    "confusion_matrix_values": {
+      "true_0_pred_0": 14843,
+      "true_0_pred_1_fn": 1,
+      "true_1_pred_0_fp": 20333,
+      "true_1_pred_1": 0
+    }
+  },
+  "random_forest": {
+    "model": "RandomForest_Debiased_v2_log1p",
+    "params": {
+      "n_estimators": 300,
+      "max_depth": 14,
+      "min_samples_leaf": 8,
+      "class_weight": "balanced_subsample",
+      "random_state": 42,
+      "n_jobs": -1
+    },
+    "bundle_threshold": 0.45,
+    "threshold_used": 0.45,
+    "metrics": {
+      "accuracy": 0.4221,
+      "macro_f1": 0.297,
+      "phishing_precision": 0.422,
+      "phishing_recall": 1.0,
+      "phishing_f1": 0.5936
+    },
+    "false_positives": 20329,
+    "false_negatives": 0,
+    "confusion_matrix": [
+      [
+        14844,
+        0
+      ],
+      [
+        20329,
+        4
+      ]
+    ],
+    "confusion_matrix_values": {
+      "true_0_pred_0": 14844,
+      "true_0_pred_1_fn": 0,
+      "true_1_pred_0_fp": 20329,
+      "true_1_pred_1": 4
+    }
+  }
+}

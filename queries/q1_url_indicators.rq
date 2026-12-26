@@ -1,0 +1,14 @@
+PREFIX phish: <http://datn/phishing-ontology#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+# PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> thay bằng viết tắt chữ a
+
+# URL đang có những dấu hiệu rủi ro nào?
+SELECT ?urlStr ?indicator ?indicatorLabel ?severity
+WHERE {
+  ?url a phish:URL ;
+       phish:urlString ?urlStr ;
+       phish:exhibitsIndicator ?indicator .
+  OPTIONAL { ?indicator rdfs:label ?indicatorLabel . }
+  OPTIONAL { ?indicator phish:severityScore ?severity . }
+}
+ORDER BY ?urlStr DESC(?severity)

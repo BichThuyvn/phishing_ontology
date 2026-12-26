@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Công cụ phát hiện URL lừa đảo</title>
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="topbar">
+        <div class="brand">
+          <button type="button" id="navScanBtn" class="brand-link">
+            <h1>Công cụ phát hiện URL lừa đảo</h1>
+          </button>
+          <p class="subtitle">RF-only (threshold 0.45) · LR · Ontology</p>
+        </div>
+
+        <div class="header-actions">
+          <span id="apiStatus" class="pill">Đang kiểm tra...</span>
+          <span id="rolePill" class="pill hidden"></span>
+
+          <button
+            type="button"
+            id="openAuthBtn"
+            class="icon-btn"
+            title="Đăng nhập / Đăng ký"
+            aria-label="Đăng nhập / Đăng ký"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            id="openFeedbackBtn"
+            class="icon-btn"
+            title="Gửi phản hồi"
+            aria-label="Gửi phản hồi"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            id="openSettingsBtn"
+            class="icon-btn"
+            title="Thông tin người dùng & Cài đặt"
+            aria-label="Thông tin người dùng & Cài đặt"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <nav id="roleNav" class="subnav hidden">
+        <div class="nav-tabs">
+          <button type="button" class="tab-btn active" data-view="scanView">
+            Quét URL
+          </button>
+          <button
+            type="button"
+            class="tab-btn auth-only hidden"
+            data-view="batchView"
+          >
+            Quét lô (File)
+          </button>
+          <button
+            type="button"
+            class="tab-btn auth-only hidden"
+            data-view="historyView"
+          >
+            Lịch sử quét
+          </button>
+          <button
+            type="button"
+            class="tab-btn auth-only hidden"
+            data-view="feedbackHistoryView"
+          >
+            Phản hồi của tôi
+          </button>
+          <button
+            type="button"
+            class="tab-btn admin-only hidden"
+            data-view="adminView"
+          >
+            Quản trị
+          </button>
+        </div>
+        <button
+          type="button"
+          id="themeNavToggleBtn"
+          class="tab-btn nav-theme-btn"
+        >
+          Chế độ: Tối
+        </button>
+      </nav>
+
+      <!-- VIEW 1: QUÉT URL -->
+      <section id="scanView" class="view">
+        <section class="card">
+          <form id="scanForm" class="scan-form">
+            <input
+              id="urlInput"
+              type="text"
+              placeholder="Nhập URL cần kiểm tra (vd: https://www.apple.com/)"
+              required
+            />
+            <button id="submitBtn" type="submit">Kiểm tra</button>
+          </form>
+          <div class="chips">
+            <button
+              type="button"
+              class="chip"
+              data-url="https://www.apple.com/"
+            >
+              apple.com
+            </button>
+            <button
+              type="button"
+              class="chip"
+              data-url="https://www.khanacademy.org/"
+            >
+              khanacademy.org
+            </button>
+            <button
+              type="button"
+              class="chip"
+              data-url="http://secure-login-verify-account.com/auth"
+            >
+              link nghi ngờ
+            </button>
+          </div>
+        </section>
+
+        <section id="resultCard" class="card hidden">
+          <div class="result-top">
+            <div class="verdict-row">
+              <span id="verdictBadge" class="badge">-</span>
+              <div id="metricsRow" class="metrics-row"></div>
+            </div>
+            <div id="metaRow" class="meta-row"></div>
+          </div>
+
+          <div class="url-box" aria-label="URL đã quét">
+            <span class="url-label">URL</span>
+            <span id="scannedUrlText" class="url-plain"></span>
+          </div>
+
+          <ul id="reasonsList" class="reasons-list"></ul>
+          <div id="evidenceBox" class="evidence-list"></div>
+          <p id="recommendationText" class="recommendation"></p>
+          <div id="explainDetailsSlot"></div>
+          <div id="debugJsonSlot"></div>
+        </section>
+      </section>
+
+      <!-- VIEW 2: QUÉT LÔ (USER & ADMIN) -->
+      <section id="batchView" class="view hidden">
+        <section class="card">
+          <h2>Quét lô bằng file</h2>
+          <p class="muted-text">
+            Tải file <code>.txt</code> hoặc <code>.csv</code> (mỗi dòng 1 URL,
+            tối đa 20 URL/lô) để gửi quét lô.
+          </p>
+          <form id="batchForm" class="stack">
+            <input
+              id="batchFileInput"
+              type="file"
+              accept=".txt,.csv"
+              required
+            />
+            <button type="submit" id="batchSubmitBtn">
+              Tải lên và quét lô
+            </button>
+          </form>
+          <pre id="batchResultBox" class="code-box hidden"></pre>
+          <div
+            id="batchLoadingBox"
+            class="loading-box hidden"
+            aria-live="polite"
+          >
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="batchLoadingText">Đang tải file và quét lô...</span>
+          </div>
+        </section>
+      </section>
+
+      <!-- VIEW 3: LỊCH SỬ QUÉT (USER & ADMIN) -->
+      <section id="historyView" class="view hidden">
+        <section class="card">
+          <div class="row-between">
+            <div>
+              <h2>Lịch sử quét</h2>
+              <p id="historyStatsText" class="muted-text">Tổng bản ghi: -</p>
+            </div>
+            <button type="button" id="refreshHistoryBtn" class="btn-secondary">
+              Làm mới
+            </button>
+          </div>
+
+          <div class="history-toolbar">
+            <input
+              id="historySearchInput"
+              type="search"
+              placeholder="Tìm theo URL, ID, domain hoặc nhãn..."
+              aria-label="Tìm kiếm lịch sử quét"
+            />
+            <select id="historyLabelFilter" aria-label="Lọc theo nhãn">
+              <option value="all">Tất cả nhãn</option>
+              <option value="phishing">phishing</option>
+              <option value="safe">safe</option>
+            </select>
+            <select id="historySortSelect" aria-label="Sắp xếp lịch sử quét">
+              <option value="time_desc">Thời gian: Mới nhất</option>
+              <option value="time_asc">Thời gian: Cũ nhất</option>
+              <option value="label_asc">Nhãn: phishing → safe</option>
+              <option value="label_desc">Nhãn: safe → phishing</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>URL</th>
+                  <th>Nhãn</th>
+                  <th>Rủi ro</th>
+                  <th>Xác suất RF</th>
+                  <th>Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="historyTbody"></tbody>
+            </table>
+          </div>
+          <div id="historyPagination" class="pagination-bar"></div>
+        </section>
+      </section>
+
+      <!-- VIEW 3B: LỊCH SỬ PHẢN HỒI CỦA TÔI -->
+      <section id="feedbackHistoryView" class="view hidden">
+        <section class="card">
+          <div class="row-between">
+            <div>
+              <h2>Lịch sử phản hồi của tôi</h2>
+              <p id="myFeedbackStatsText" class="muted-text">
+                Tổng phản hồi: -
+              </p>
+            </div>
+            <div class="row-gap">
+              <select
+                id="myFeedbackStatusFilter"
+                aria-label="Lọc trạng thái phản hồi"
+              >
+                <option value="all">Tất cả trạng thái</option>
+                <option value="pending">pending</option>
+                <option value="reviewed">reviewed</option>
+                <option value="accepted">accepted</option>
+                <option value="rejected">rejected</option>
+              </select>
+              <button
+                type="button"
+                id="refreshMyFeedbacksBtn"
+                class="btn-secondary"
+              >
+                Làm mới
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Scan / URL</th>
+                  <th>Nhãn đề xuất</th>
+                  <th>Nhãn hiện tại</th>
+                  <th>Ghi chú</th>
+                  <th>Trạng thái</th>
+                  <th>Thời gian</th>
+                </tr>
+              </thead>
+              <tbody id="myFeedbackTbody"></tbody>
+            </table>
+          </div>
+          <div id="myFeedbackPagination" class="pagination-bar"></div>
+        </section>
+      </section>
+
+      <!-- VIEW 4: QUẢN TRỊ (ADMIN) -->
+      <section id="adminView" class="view hidden">
+        <section class="card">
+          <div class="row-between">
+            <div>
+              <h2>Bảng điều khiển quản trị</h2>
+              <p id="adminTotalScansText" class="muted-text"></p>
+            </div>
+            <button type="button" id="refreshAdminBtn" class="btn-secondary">
+              Tải lại dữ liệu
+            </button>
+          </div>
+          <div class="admin-subtabs" role="tablist">
+            <button
+              type="button"
+              class="chip active"
+              data-admin-tab="adminFeedbackTab"
+            >
+              Phản hồi người dùng
+            </button>
+            <button type="button" class="chip" data-admin-tab="adminUsersTab">
+              Quản lý tài khoản
+            </button>
+            <button type="button" class="chip" data-admin-tab="adminBatchTab">
+              Duyệt / Xem theo lô
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              data-admin-tab="adminStatsTab"
+            >
+              Thống kê &amp; Xuất
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              data-admin-tab="adminModelsTab"
+            >
+              Mô hình &amp; Ontology
+            </button>
+          </div>
+        </section>
+
+        <section id="adminFeedbackTab" class="card admin-panel">
+          <div class="row-between">
+            <h3>Phản hồi người dùng</h3>
+            <select id="feedbackStatusFilter" aria-label="Lọc theo trạng thái">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="pending">pending</option>
+              <option value="reviewed">reviewed</option>
+              <option value="accepted">accepted</option>
+              <option value="rejected">rejected</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>URL / Scan</th>
+                  <th>Nội dung</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="feedbackTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="adminUsersTab" class="card admin-panel hidden">
+          <h3>Quản lý tài khoản người dùng</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Email / Tên</th>
+                  <th>Vai trò</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="usersTbody"></tbody>
+            </table>
+          </div>
+          <div id="usersPagination" class="pagination-bar"></div>
+        </section>
+
+        <section id="adminBatchTab" class="card admin-panel hidden">
+          <div class="row-between">
+            <h3>Duyệt / Xem chi tiết theo lô</h3>
+            <div class="row-gap">
+              <input
+                id="batchIdInput"
+                type="number"
+                min="1"
+                placeholder="Nhập Batch ID (vd: 1)"
+              />
+              <button type="button" id="inspectBatchBtn" class="btn-secondary">
+                Xem lô
+              </button>
+            </div>
+          </div>
+          <pre id="batchDetailBox" class="code-box hidden"></pre>
+          <div id="batchSummaryBox" class="stats-cards hidden"></div>
+          <div id="batchTableWrap" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>URL</th>
+                  <th>Nhãn</th>
+                  <th>Rủi ro</th>
+                  <th>Xác suất</th>
+                </tr>
+              </thead>
+              <tbody id="batchDetailTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="adminStatsTab" class="admin-panel hidden">
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <h3>Thống kê cảnh báo &amp; Xuất báo cáo</h3>
+                <p class="muted-text">
+                  Tổng hợp theo lịch sử quét hiện có (hỗ trợ tải CSV / JSON).
+                </p>
+              </div>
+              <div class="row-gap">
+                <button type="button" id="exportReportCsvBtn" class="btn-mini">
+                  Xuất CSV
+                </button>
+                <button type="button" id="exportReportJsonBtn" class="btn-mini">
+                  Xuất JSON
+                </button>
+              </div>
+            </div>
+            <div id="adminStatsSummary"></div>
+          </div>
+        </section>
+
+        <section id="adminModelsTab" class="admin-panel hidden">
+          <div class="card">
+            <h3>Phiên bản mô hình &amp; Ontology</h3>
+            <div id="adminModelMetaBox" class="meta-grid"></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- VIEW 5: THÔNG TIN NGƯỜI DÙNG & CÀI ĐẶT -->
+      <section id="settingsView" class="view hidden">
+        <section class="card">
+          <h2>Thông tin người dùng &amp; Cài đặt</h2>
+          <div id="profileInfoBox" class="profile-grid"></div>
+          <div class="settings-actions">
+            <button type="button" id="logoutBtn" class="btn-danger hidden">
+              Thoát đăng nhập
+            </button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
+    <dialog id="authModal" class="modal">
+      <div class="modal-card">
+        <div class="row-between">
+          <div class="auth-switch">
+            <button type="button" id="switchLoginBtn" class="chip active">
+              Đăng nhập
+            </button>
+            <button type="button" id="switchRegisterBtn" class="chip">
+              Đăng ký
+            </button>
+          </div>
+          <button type="button" class="close-modal" data-close="authModal">
+            ✕
+          </button>
+        </div>
+
+        <form id="loginForm" class="stack">
+          <label>Email</label>
+          <input id="loginEmail" type="email" required />
+          <label>Mật khẩu</label>
+          <input id="loginPassword" type="password" required />
+          <button type="submit">Đăng nhập</button>
+        </form>
+
+        <form id="registerForm" class="stack hidden" autocomplete="off">
+          <label>Họ tên</label>
+          <input id="regName" type="text" autocomplete="name" required />
+          <label>Email</label>
+          <input id="regEmail" type="email" autocomplete="off" required />
+          <label>Mật khẩu</label>
+          <input
+            id="regPassword"
+            type="password"
+            minlength="6"
+            autocomplete="new-password"
+            required
+          />
+          <button type="submit">Tạo tài khoản</button>
+        </form>
+        <p id="authMessage" class="muted-text"></p>
+      </div>
+    </dialog>
+
+    <!-- MODAL GỬI PHẢN HỒI -->
+    <dialog id="feedbackModal" class="modal">
+      <div class="modal-card">
+        <div class="row-between">
+          <h3>Gửi phản hồi kết quả quét</h3>
+          <button type="button" class="close-modal" data-close="feedbackModal">
+            ✕
+          </button>
+        </div>
+        <form id="feedbackForm" class="stack">
+          <label>URL liên quan</label>
+          <input id="fbUrl" type="text" required />
+          <label>Nhãn đề xuất</label>
+          <select id="fbLabel">
+            <option value="safe">An toàn (báo nhầm rủi ro)</option>
+            <option value="phishing">Lừa đảo (bỏ sót)</option>
+          </select>
+          <label>Ghi chú</label>
+          <textarea
+            id="fbNote"
+            rows="3"
+            placeholder="Mô tả lý do phản hồi..."
+          ></textarea>
+          <button type="submit">Gửi phản hồi</button>
+        </form>
+        <p id="feedbackMessage" class="muted-text"></p>
+      </div>
+    </dialog>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script src="/js/config.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/admin.js"></script>
+    <script src="/js/main.js"></script>
+  </body>
+</html>

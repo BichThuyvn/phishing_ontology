@@ -1,0 +1,74 @@
+{
+  "test_samples": 35177,
+  "baseline": null,
+  "models": [
+    {
+      "model": "Logistic Regression",
+      "params": {
+        "C": 5.0,
+        "class_weight": null
+      },
+      "threshold": 0.3,
+      "metrics": {
+        "accuracy": 0.9999,
+        "macro_f1": 0.9999,
+        "phishing_precision": 1.0,
+        "phishing_recall": 0.9997,
+        "phishing_f1": 0.9998
+      },
+      "false_positives": 0,
+      "false_negatives": 5,
+      "confusion_matrix": [
+        [
+          14839,
+          5
+        ],
+        [
+          0,
+          20333
+        ]
+      ],
+      "confusion_matrix_values": {
+        "true_0_pred_0": 14839,
+        "true_0_pred_1_fn": 5,
+        "true_1_pred_0_fp": 0,
+        "true_1_pred_1": 20333
+      }
+    },
+    {
+      "model": "Random Forest",
+      "params": {
+        "n_estimators": 100,
+        "max_depth": 15,
+        "min_samples_leaf": 2,
+        "class_weight": null
+      },
+      "threshold": 0.3,
+      "metrics": {
+        "accuracy": 0.9999,
+        "macro_f1": 0.9999,
+        "phishing_precision": 1.0,
+        "phishing_recall": 0.9999,
+        "phishing_f1": 0.9999
+      },
+      "false_positives": 0,
+      "false_negatives": 2,
+      "confusion_matrix": [
+        [
+          14842,
+          2
+        ],
+        [
+          0,
+          20333
+        ]
+      ],
+      "confusion_matrix_values": {
+        "true_0_pred_0": 14842,
+        "true_0_pred_1_fn": 2,
+        "true_1_pred_0_fp": 0,
+        "true_1_pred_1": 20333
+      }
+    }
+  ]
+}

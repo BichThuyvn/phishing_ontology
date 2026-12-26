@@ -1,0 +1,92 @@
+@prefix phish: <http://datn/phishing-ontology#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+
+phish:Model_RF_v1 a phish:ModelVersion .
+phish:Model_Hybrid_v2 a phish:ModelVersion .
+
+# --- Case 1: Phishing (có nhãn, đặc trưng, khuyến nghị) ---
+phish:Ind_IP_Host a phish:RiskIndicator ;
+    rdfs:label "Địa chỉ IP thay cho tên miền" ;
+    phish:severityScore 8 .
+
+phish:Feat_HostnameIsIP a phish:URLFeature ;
+    phish:featureName "hostname_is_ip" ;
+    phish:featureValue "true" .
+
+phish:Rec_VerifySender a phish:Recommendation ;
+    rdfs:label "Xác minh người gửi và không nhập thông tin đăng nhập" ;
+    phish:recommendationText "Xác minh người gửi và không nhập thông tin đăng nhập" .
+
+phish:Assess_01 a phish:RiskAssessment ;
+    phish:assessedAt "2026-12-23T10:00:00+07:00"^^xsd:dateTime ;
+    phish:producedBy phish:Model_RF_v1 ;
+    phish:verdictLabel "phishing" ;
+    phish:mlPhishingProb "0.92"^^xsd:float ;
+    phish:riskLevelLabel "High" ;
+    phish:supportedBy phish:Ind_IP_Host ;
+    phish:hasRecommendation phish:Rec_VerifySender .
+
+phish:URL_01 a phish:URL ;
+    phish:urlString "http://192.168.1.10/login" ;
+    phish:exhibitsIndicator phish:Ind_IP_Host ;
+    phish:hasFeature phish:Feat_HostnameIsIP ;
+    phish:hasAssessment phish:Assess_01 .
+
+# --- Case 2: Safe (không có RiskIndicator) ---
+phish:Feat_KnownDomain a phish:URLFeature ;
+    phish:featureName "known_domain" ;
+    phish:featureValue "true" .
+
+phish:Feat_HttpsEnabled a phish:URLFeature ;
+    phish:featureName "https_enabled" ;
+    phish:featureValue "true" .
+
+phish:Rec_SafeBrowse a phish:Recommendation ;
+    rdfs:label "Tên miền hợp lệ, có thể truy cập bình thường" ;
+    phish:recommendationText "Tên miền hợp lệ, có thể truy cập bình thường" .
+
+phish:Assess_02 a phish:RiskAssessment ;
+    phish:assessedAt "2026-12-23T10:05:00+07:00"^^xsd:dateTime ;
+    phish:producedBy phish:Model_RF_v1 ;
+    phish:verdictLabel "safe" ;
+    phish:mlPhishingProb "0.04"^^xsd:float ;
+    phish:riskLevelLabel "Low" ;
+    phish:hasRecommendation phish:Rec_SafeBrowse .
+
+phish:URL_02 a phish:URL ;
+    phish:urlString "https://ntu.edu.vn/" ;
+    phish:hasFeature phish:Feat_KnownDomain ,
+                     phish:Feat_HttpsEnabled ;
+    phish:hasAssessment phish:Assess_02 .
+
+# --- Case 3: Suspicious (trùng Ind_IP_Host để kiểm chứng GROUP BY / ORDER BY ở q5) ---
+phish:Ind_NoHTTPS a phish:RiskIndicator ;
+    rdfs:label "Không sử dụng giao thức HTTPS" ;
+    phish:severityScore 5 .
+
+phish:Feat_NoHTTPS a phish:URLFeature ;
+    phish:featureName "https_enabled" ;
+    phish:featureValue "false" .
+
+phish:Rec_Caution a phish:Recommendation ;
+    rdfs:label "Cẩn trọng khi truy cập, không gửi dữ liệu nhạy cảm" ;
+    phish:recommendationText "Cẩn trọng khi truy cập, không gửi dữ liệu nhạy cảm" .
+
+phish:Assess_03 a phish:RiskAssessment ;
+    phish:assessedAt "2026-12-23T10:10:00+07:00"^^xsd:dateTime ;
+    phish:producedBy phish:Model_Hybrid_v2 ;
+    phish:verdictLabel "suspicious" ;
+    phish:mlPhishingProb "0.61"^^xsd:float ;
+    phish:riskLevelLabel "Medium" ;
+    phish:supportedBy phish:Ind_IP_Host ,
+                      phish:Ind_NoHTTPS ;
+    phish:hasRecommendation phish:Rec_Caution .
+
+phish:URL_03 a phish:URL ;
+    phish:urlString "http://10.0.0.5/verify" ;
+    phish:exhibitsIndicator phish:Ind_IP_Host ,
+                            phish:Ind_NoHTTPS ;
+    phish:hasFeature phish:Feat_HostnameIsIP ,
+                     phish:Feat_NoHTTPS ;
+    phish:hasAssessment phish:Assess_03 .

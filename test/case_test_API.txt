@@ -1,8 +1,7 @@
-
 =======================    ROLE     ===========================
-* khi load trang thì user@example.com là ví dụ mặc định
+* khi load trang thì user@example.com là ví dụ mặc định, có thể bấm vào execute để chạy
 
-1. admin:
+1. admin - đã tạo sẵn
 email: admin@example.com
 password: admin123
 full_name: admin123
